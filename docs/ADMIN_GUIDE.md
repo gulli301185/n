@@ -5,7 +5,7 @@
 ### Текущие данные для входа
 
 📧 **E-mail:** `admin@nasip.kg`  
-🔑 **Пароль:** `Admin123`  
+🔑 **Пароль:** задаётся при создании, в репозитории не хранится  
 🌐 **URL:** http://localhost:3000/ru/admin
 
 ⚠️ **ВАЖНО:** Смените пароль после первого входа!
@@ -30,12 +30,12 @@ npm run admin:create
 ### Способ 2: Быстрое создание (для разработки)
 
 ```bash
-npx tsx scripts/quick-admin.ts
+ADMIN_PASSWORD='…' npx tsx scripts/quick-admin.ts
 ```
 
 Создаст админа с дефолтными данными:
 - E-mail: admin@nasip.kg
-- Пароль: Admin123
+- Пароль: из переменной `ADMIN_PASSWORD` (не короче 12 символов)
 
 ⚠️ Если админ с таким e-mail уже существует, пароль будет сброшен!
 
@@ -47,9 +47,9 @@ npx tsx scripts/quick-admin.ts
 
 1. **Способ 1:** Запустите быстрое создание
    ```bash
-   npx tsx scripts/quick-admin.ts
+   ADMIN_PASSWORD='…' npx tsx scripts/quick-admin.ts
    ```
-   Это обновит пароль существующего админа на `Admin123`
+   Это обновит пароль существующего админа на значение `ADMIN_PASSWORD`
 
 2. **Способ 2:** Используйте интерактивный скрипт
    ```bash
@@ -226,7 +226,7 @@ WHERE r.code = 'admin' AND ur.revoked_at IS NULL;
    npm run admin:create
    ```
 
-2. Используйте **безопасный** пароль (не `Admin123`!)
+2. Используйте **безопасный** пароль
 
 3. Настройте Telegram уведомления
 

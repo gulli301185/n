@@ -53,3 +53,7 @@ ADMIN_CREDENTIALS.txt
 КАК_ВОЙТИ_В_АДМИНКУ.txt
 МОДЕРАТОР.txt
 livekit.log
+
+# Резервные копии базы и фото
+/backups
+*.dump

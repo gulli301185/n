@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { fetchGoogleProfile, GOOGLE_SIGNUP_TTL_SECONDS, googleConfig, signInWithGoogle, type GoogleError } from "@/lib/auth/google";
+import { relativeRedirectInit } from "@/lib/auth/redirect";
 import { getRequestMeta } from "@/lib/auth/request";
 import { GOOGLE_SIGNUP_COOKIE, GOOGLE_STATE_COOKIE, signGoogleSignupToken, verifyGoogleState } from "@/lib/auth/tokens";
 
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
   store.delete({ name: GOOGLE_STATE_COOKIE, path: "/api/auth/google" });
 
   const lang = saved?.lang === "kg" ? "kg" : "ru";
-  const go = (path: string) => NextResponse.redirect(new URL(path, request.nextUrl.origin));
+  const go = (path: string) => new NextResponse(null, relativeRedirectInit(path));
   const fail = (error: GoogleError) => go(`/${lang}/login?google=${error}`);
 
   const params = request.nextUrl.searchParams;

@@ -250,7 +250,7 @@ export function TagInput({
             </button>
           </div>
           <p className="mt-2 text-xs text-muted">
-            Нажмите Enter или кнопку "Добавить"
+            Нажмите Enter или кнопку «Добавить»
           </p>
         </div>
       )}

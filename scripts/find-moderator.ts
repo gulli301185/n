@@ -75,7 +75,7 @@ async function main() {
   console.log("   Пароль: (если забыли - сбросьте через скрипт)");
   
   console.log("\n🔄 Сбросить пароль модератора:");
-  console.log("   npx tsx scripts/reset-password.ts <email>");
+  console.log("   npx tsx scripts/reset-password.ts <email> <new-password>");
 }
 
 main()
