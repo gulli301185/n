@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { localeLabels, locales, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { LogoMark, primaryButton } from "./header";
+import { primaryButton } from "./header";
+import { LogoMark } from "./logo-mark";
+import { SignedInSwitch } from "./signed-in-switch";
 import { HOUSES_CLOSE_UP, HousesIllustration } from "./houses-illustration";
 import { ArrowRightIcon, HeartIcon } from "./icons";
 import { animationDelay } from "./motion";
@@ -68,16 +70,28 @@ export function AppWelcome({ lang, dict }: { lang: Locale; dict: Dictionary }) {
 
       {/* Кнопки внизу — под большим пальцем */}
       <div className="relative mt-auto space-y-2.5 px-5 pt-6">
-        <Link href={`/${lang}/register`} className={`relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl py-4 text-base font-bold ${primaryButton}`}>
-          <span className="pointer-events-none absolute inset-y-0 left-0 w-1/3 animate-shine bg-linear-to-r from-transparent via-white/50 to-transparent" />
-          <span className="relative">{t.primaryCta}</span>
-          <ArrowRightIcon className="relative h-5 w-5" strokeWidth={2.4} />
-        </Link>
-        {/* Кабинет: вошедший сразу попадёт внутрь, остальных сайт отправит на вход */}
-        <Link href={`/${lang}/cabinet`} className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface py-3.5 text-[0.95rem] text-navy shadow-sm">
-          <span className="text-navy/60">{dict.pwa.welcome.loginHint}</span>
-          <span className="font-bold text-rose">{dict.pwa.welcome.login}</span>
-        </Link>
+        <SignedInSwitch
+          user={
+            <Link href={`/${lang}/cabinet`} className={`flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-bold ${primaryButton}`}>
+              {dict.nav.cabinet}
+              <ArrowRightIcon className="h-5 w-5" strokeWidth={2.4} />
+            </Link>
+          }
+          guest={
+            <>
+              <Link href={`/${lang}/register`} className={`relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl py-4 text-base font-bold ${primaryButton}`}>
+                <span className="pointer-events-none absolute inset-y-0 left-0 w-1/3 animate-shine bg-linear-to-r from-transparent via-white/50 to-transparent" />
+                <span className="relative">{t.primaryCta}</span>
+                <ArrowRightIcon className="relative h-5 w-5" strokeWidth={2.4} />
+              </Link>
+              {/* Кабинет: вошедший сразу попадёт внутрь, остальных сайт отправит на вход */}
+              <Link href={`/${lang}/cabinet`} className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface py-3.5 text-[0.95rem] text-navy shadow-sm">
+                <span className="text-navy/60">{dict.pwa.welcome.loginHint}</span>
+                <span className="font-bold text-rose">{dict.pwa.welcome.login}</span>
+              </Link>
+            </>
+          }
+        />
       </div>
     </div>
   );

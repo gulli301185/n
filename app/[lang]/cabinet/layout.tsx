@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { PanelSkeleton } from "@/components/admin/ui";
@@ -10,7 +9,7 @@ import { unreadTotal } from "@/lib/chat/chat";
 import { isWaliAccount, pendingApprovals } from "@/lib/wali/wali";
 import { AdminLangSwitch } from "@/components/admin/lang-switch";
 import { CabinetNav } from "@/components/cabinet/nav";
-import { LogoMark } from "@/components/landing/header";
+import { SiteHeader } from "@/components/landing/header";
 import { PaletteSync } from "@/components/landing/palette-choice";
 import { CallWatcher } from "@/components/cabinet/call-watcher";
 import { DeletionPending } from "@/components/cabinet/deletion";
@@ -85,32 +84,24 @@ export default async function CabinetLayout({ children, params }: LayoutProps<"/
 
   return (
     <div className="min-h-screen bg-cream">
-      <header className="sticky top-0 z-40 border-b border-line bg-cream/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-8">
-          <Link href={`/${lang}/cabinet`} className="flex items-center gap-2.5">
-            <LogoMark className="h-9 w-9 rounded-xl shadow-md shadow-rose/25" />
-            <span className="font-display text-[1.5rem] leading-none font-bold tracking-[-0.02em] text-navy-2">Nasip</span>
-          </Link>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Suspense fallback={null}>
-              <AccountName lang={lang} />
-            </Suspense>
-            <Suspense fallback={null}>
-              <NotificationBell lang={lang} locale={htmlLang[lang]} t={dict.notifications} />
-            </Suspense>
-            <AdminLangSwitch lang={lang} path="/cabinet" label={dict.nav.langLabel} />
-            <form action={logoutAction.bind(null, lang)}>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-sm font-semibold text-navy transition-colors hover:border-rose/40 hover:text-rose"
-              >
-                <LogoutIcon className="h-4 w-4" strokeWidth={2} />
-                <span className="hidden sm:inline">{t.logout}</span>
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
+      <SiteHeader lang={lang} dict={dict.nav}>
+        <Suspense fallback={null}>
+          <AccountName lang={lang} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <NotificationBell lang={lang} locale={htmlLang[lang]} t={dict.notifications} />
+        </Suspense>
+        <AdminLangSwitch lang={lang} path="/cabinet" label={dict.nav.langLabel} />
+        <form action={logoutAction.bind(null, lang)}>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-sm font-semibold text-navy transition-colors hover:border-rose/40 hover:text-rose"
+          >
+            <LogoutIcon className="h-4 w-4" strokeWidth={2} />
+            <span className="hidden sm:inline">{t.logout}</span>
+          </button>
+        </form>
+      </SiteHeader>
 
       <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-8 sm:px-8"><PanelSkeleton /></div>}>
         <BlockGate lang={lang} t={t} deletion={dict.deletion}>

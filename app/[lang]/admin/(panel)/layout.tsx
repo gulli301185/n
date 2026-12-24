@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdminLangSwitch } from "@/components/admin/lang-switch";
 import { AdminNav } from "@/components/admin/sidebar";
-import { LogoMark } from "@/components/landing/header";
+import { LogoMark } from "@/components/landing/logo-mark";
 import { LogoutIcon, ShieldCheckIcon } from "@/components/landing/icons";
 import { requireAdmin } from "@/lib/auth/admin";
 import { hasLocale, type Locale } from "@/lib/i18n/config";

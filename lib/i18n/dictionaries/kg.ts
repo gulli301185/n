@@ -22,6 +22,8 @@ const kg: Dictionary = {
     faq: "Суроолор",
     login: "Кирүү",
     cta: "Анкета түзүү",
+    cabinet: "Менин кабинетим",
+    cabinetShort: "Кабинет",
     langLabel: "Сайттын тили",
   },
   hero: {
@@ -30,6 +32,7 @@ const kg: Dictionary = {
     subtitle:
       "Nasip — үй-бүлө курууну каалаган мусулмандар үчүн ишенимдүү таанышуу аянтчасы.",
     primaryCta: "Анкета түзүү",
+    cabinetCta: "Кабинетке өтүү",
     secondaryCta: "Кантип иштейт?",
     features: ["Исламдык баалуулуктар", "Коопсуз жана купуя", "Колдонууга ыңгайлуу"],
     meaning: "«Насип» — тагдыр, буйрук дегенди билдирет",
@@ -182,6 +185,7 @@ const kg: Dictionary = {
     title: "Насибыңыз ойлогондон да жакын болушу мүмкүн",
     text: "Анкета түзүңүз — болжол менен 10 мүнөт кетет.",
     button: "Анкета түзүү",
+    cabinetButton: "Кабинетке өтүү",
   },
   footer: {
     tagline: "Нике жана үй-бүлө куруу үчүн таанышуу",
@@ -1192,7 +1196,7 @@ const kg: Dictionary = {
   },
   cabinet: {
     meta: { title: "Жеке кабинет — Nasip" },
-    nav: { label: "Кабинеттин бөлүмдөрү", home: "Профиль", candidates: "Талапкерлер", likes: "Жактыруулар", chats: "Билдирүүлөр", wali: "Вали", wallet: "Капчык", notifications: "Билдирмелер", guardian: "Камкордугумдагылар", settings: "Жөндөөлөр", more: "Дагы" },
+    nav: { label: "Кабинеттин бөлүмдөрү", home: "Профиль", site: "Башкы бетке", candidates: "Талапкерлер", likes: "Жактыруулар", chats: "Билдирүүлөр", wali: "Вали", wallet: "Капчык", notifications: "Билдирмелер", guardian: "Камкордугумдагылар", settings: "Жөндөөлөр", more: "Дагы" },
     logout: "Чыгуу",
     blocked: {
       title: "Аккаунтуңуз бөгөттөлдү",
