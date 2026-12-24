@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { ageFrom } from "@/lib/cabinet";
 import type { WaliPermissionCode } from "@/lib/generated/prisma/client";
+import { hashPassword } from "@/lib/auth/password";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -73,6 +74,7 @@ export const WALI_LINK_SESSION_SECONDS = 365 * 24 * 60 * 60;
 /**
  * Новая ссылка для входа уже подключённого вали (сменил телефон, вышел из аккаунта).
  * Прежние неиспользованные ссылки для него гаснут; по новой войти можно один раз.
+ * Даёт доступ только к этому подопечному (см. redeemLoginLink).
  */
 export async function createLoginLink(wardUserId: string, relationshipId: string): Promise<{ ok: true; token: string; name: string } | { ok: false }> {
   const rel = await prisma.waliRelationship.findFirst({
@@ -91,16 +93,51 @@ export async function createLoginLink(wardUserId: string, relationshipId: string
   return { ok: true, token, name };
 }
 
-/** Использовать ссылку для входа: она гаснет, все прежние входы вали завершаются (вход — только с одного телефона). */
-export async function redeemLoginLink(token: string): Promise<string | null> {
+/**
+ * Использовать ссылку для входа (один раз). Ссылку видит подопечный, поэтому она не открывает
+ * прежний аккаунт вали: там могут быть другие подопечные. Связь только с этим подопечным переходит
+ * в другой аккаунт вали — уже открытый на этом телефоне (currentWaliId) или новый.
+ * Если в прежнем аккаунте подопечных не осталось, его входы завершаются.
+ */
+export async function redeemLoginLink(token: string, currentWaliId: string | null, languageCode: string): Promise<string | null> {
   const inv = await getInvitation(token);
-  if (!inv?.loginFor) return null;
-  const active = await prisma.waliRelationship.count({ where: { wardUserId: inv.wardUserId, waliUserId: inv.loginFor, status: "active" } });
+  if (!inv?.loginFor || currentWaliId === inv.loginFor || currentWaliId === inv.wardUserId) return null;
+  const previousId = inv.loginFor;
+  const passwordHash = currentWaliId ? null : await unusablePasswordHash();
   const now = new Date();
-  const done = await prisma.waliInvitation.updateMany({ where: { id: inv.id, status: "pending" }, data: { status: active ? "accepted" : "revoked", respondedAt: now } });
-  if (!active || done.count !== 1) return null;
-  await prisma.userSession.updateMany({ where: { userId: inv.loginFor, revokedAt: null }, data: { revokedAt: now } });
-  return inv.loginFor;
+
+  return prisma.$transaction(async (tx) => {
+    const claimed = await tx.waliInvitation.updateMany({ where: { id: inv.id, status: "pending" }, data: { status: "accepted", respondedAt: now } });
+    if (claimed.count !== 1) return null;
+    const rel = await tx.waliRelationship.findFirst({
+      where: { wardUserId: inv.wardUserId, waliUserId: previousId, status: "active" },
+      select: { id: true, wali: { select: { waliName: true } } },
+    });
+    const already = currentWaliId ? await tx.waliRelationship.count({ where: { wardUserId: inv.wardUserId, waliUserId: currentWaliId, status: { not: "revoked" } } }) : 0;
+    if (!rel || already) {
+      await tx.waliInvitation.update({ where: { id: inv.id }, data: { status: "revoked" } });
+      return null;
+    }
+
+    let waliUserId = currentWaliId;
+    if (!waliUserId) {
+      const role = await tx.role.findUniqueOrThrow({ where: { code: "wali" }, select: { id: true } });
+      const created = await tx.user.create({
+        data: { waliName: rel.wali.waliName, passwordHash: passwordHash!, status: "active", lastLoginAt: now, preferredLanguageCode: languageCode, roles: { create: { roleId: role.id } } },
+        select: { id: true },
+      });
+      waliUserId = created.id;
+    }
+    await tx.waliRelationship.update({ where: { id: rel.id, status: "active" }, data: { waliUserId } });
+    const left = await tx.waliRelationship.count({ where: { waliUserId: previousId, status: "active" } });
+    if (!left) await tx.userSession.updateMany({ where: { userId: previousId, revokedAt: null }, data: { revokedAt: now } });
+    return waliUserId;
+  });
+}
+
+/** Пароля у вали нет: в поле — хеш случайной строки, войти по паролю нельзя, только по ссылке. */
+export async function unusablePasswordHash() {
+  return hashPassword(randomBytes(32).toString("base64url"));
 }
 
 /** Принять приглашение: связь вали ↔ подопечный с правами по умолчанию. */

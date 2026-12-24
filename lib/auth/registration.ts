@@ -1,12 +1,12 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { writeAudit } from "@/lib/audit";
 import { isIdentifierBanned } from "@/lib/auth/banned";
-import { cancelChallenge, CHALLENGE_MAX_ATTEMPTS, CHALLENGE_RESEND_COOLDOWN_SECONDS, issueChallenge, verifyChallenge } from "@/lib/auth/challenge";
+import { cancelChallenge, CHALLENGE_MAX_ATTEMPTS, CHALLENGE_RESEND_COOLDOWN_SECONDS, challengeRefusal, issueChallenge, verifyChallenge, type ChallengeIssue } from "@/lib/auth/challenge";
 import { parseEmail } from "@/lib/auth/identifier";
 import { hashPassword, isValidPassword } from "@/lib/auth/password";
 import { getRequestMeta, type RequestMeta } from "@/lib/auth/request";
@@ -24,7 +24,8 @@ import { getSettingNumber } from "@/lib/settings";
  *
  * Аккаунт создаётся сразу со статусом pending_verification: код привязан к нему.
  * Пока e-mail не подтверждён, повторная регистрация на тот же адрес перезаписывает
- * черновик — так нельзя «занять» чужую почту, не получив на неё код.
+ * черновик — так нельзя «занять» чужую почту, не получив на неё код. Код действует только
+ * для той версии черновика, для которой выдан: чужой пароль им не подтвердить.
  */
 
 export type RegisterError =
@@ -101,15 +102,20 @@ async function isIpLimited(ipAddress: string | null) {
   return count >= IP_LIMIT;
 }
 
+/** Отпечаток черновика: соль хеша случайна, поэтому он меняется при каждой перезаписи. */
+const draftFingerprint = (passwordHash: string) => createHash("sha256").update(passwordHash).digest("base64url");
+
+function refusalState(refusal: Extract<ChallengeIssue, { ok: false }>): RegisterState {
+  return refusal.reason === "cooldown"
+    ? { step: "code", error: "cooldown", errorParams: { seconds: refusal.retryAfterSeconds }, resendAt: Date.now() + refusal.retryAfterSeconds * 1000 }
+    : { step: "form", error: "too_many" };
+}
+
 /** Отправить код и выдать cookie шага «введите код». */
-async function sendRegistrationCode(userId: string, to: string, lang: Locale, meta: RequestMeta): Promise<RegisterState | null> {
+async function sendRegistrationCode(userId: string, draft: string, to: string, lang: Locale, meta: RequestMeta): Promise<RegisterState | null> {
   const channel: DeliveryChannel = "email";
   const issued = await issueChallenge(userId, "registration", meta, { channel, ttlSeconds: CODE_TTL_SECONDS });
-  if (!issued.ok) {
-    return issued.reason === "cooldown"
-      ? { step: "code", error: "cooldown", errorParams: { seconds: issued.retryAfterSeconds }, resendAt: Date.now() + issued.retryAfterSeconds * 1000 }
-      : { step: "form", error: "too_many" };
-  }
+  if (!issued.ok) return refusalState(issued);
 
   const dict = await getDictionary(lang);
   const t = dict.register.message;
@@ -125,7 +131,7 @@ async function sendRegistrationCode(userId: string, to: string, lang: Locale, me
     return { step: "form", error: "delivery_failed" };
   }
 
-  const token = await signChallengeToken({ challengeId: issued.challengeId, userId }, CODE_TTL_SECONDS);
+  const token = await signChallengeToken({ challengeId: issued.challengeId, userId, draft }, CODE_TTL_SECONDS);
   (await cookies()).set(REGISTRATION_COOKIE, token, regCookie);
   return null;
 }
@@ -220,9 +226,17 @@ async function submitForm(lang: Locale, fd: FormData): Promise<RegisterState> {
   // Один e-mail — один аккаунт. Неподтверждённый черновик можно перезаписать.
   if (draft && draft.status !== "pending_verification") return fail("email_taken");
 
+  // Новый код пока не выдать — черновик не трогаем: по прежнему коду регистрацию ещё могут завершить
+  const refusal = draft && (await challengeRefusal(draft.id, "registration"));
+  if (refusal) {
+    await prisma.rateLimitEvent.create({ data: { userId: draft.id, ipAddress: meta.ipAddress, actionType: "registration" } });
+    return { ...refusalState(refusal), step: "form", resendAt: undefined, values };
+  }
+
+  const passwordHash = await hashPassword(password);
   let userId: string;
   try {
-    userId = await saveAccount({ draftId: draft?.id, email, passwordHash: await hashPassword(password), basics, verified: false, meta });
+    userId = await saveAccount({ draftId: draft?.id, email, passwordHash, basics, verified: false, meta });
   } catch (error) {
     // Параллельная регистрация на тот же e-mail
     if (isUniqueViolation(error)) return fail("email_taken");
@@ -231,7 +245,7 @@ async function submitForm(lang: Locale, fd: FormData): Promise<RegisterState> {
 
   await prisma.rateLimitEvent.create({ data: { userId, ipAddress: meta.ipAddress, actionType: "registration" } });
 
-  const failure = await sendRegistrationCode(userId, email, lang, meta);
+  const failure = await sendRegistrationCode(userId, draftFingerprint(passwordHash), email, lang, meta);
   if (failure) return { ...failure, step: "form", resendAt: undefined, values };
   return { step: "code", values, destination: maskDestination("email", email), resendAt: Date.now() + CHALLENGE_RESEND_COOLDOWN_SECONDS * 1000 };
 }
@@ -294,8 +308,11 @@ async function submitCode(lang: Locale, fd: FormData, prev: RegisterState): Prom
   }
 
   const now = new Date();
-  const user = await prisma.user.update({
-    where: { id: challenge.userId, status: "pending_verification" },
+  // Черновик могли перезаписать после выдачи кода — тогда подтверждать нечего, форму заполняют заново
+  const draft = await prisma.user.findUnique({ where: { id: challenge.userId }, select: { passwordHash: true } });
+  const sameDraft = draft && challenge.draft === draftFingerprint(draft.passwordHash);
+  const user = !sameDraft ? null : await prisma.user.update({
+    where: { id: challenge.userId, status: "pending_verification", passwordHash: draft.passwordHash },
     data: {
       status: "active",
       lastLoginAt: now,
@@ -304,7 +321,7 @@ async function submitCode(lang: Locale, fd: FormData, prev: RegisterState): Prom
     select: { id: true, preferredLanguageCode: true },
   }).catch(() => null);
   store.delete(REGISTRATION_COOKIE);
-  // Аккаунт уже подтверждён (повторная отправка формы) или удалён
+  // Аккаунт уже подтверждён (повторная отправка формы), перезаписан или удалён
   if (!user) return { step: "form", error: "session_expired", values: prev.values };
 
   const meta = await getRequestMeta();
@@ -318,10 +335,10 @@ async function resendCode(lang: Locale, prev: RegisterState): Promise<RegisterSt
   const challenge = await verifyChallengeToken((await cookies()).get(REGISTRATION_COOKIE)?.value);
   if (!challenge) return { step: "form", error: "session_expired", values: prev.values };
 
-  const user = await prisma.user.findUnique({ where: { id: challenge.userId }, select: { email: true, status: true } });
-  if (!user?.email || user.status !== "pending_verification") return { step: "form", error: "session_expired", values: prev.values };
+  const user = await prisma.user.findUnique({ where: { id: challenge.userId }, select: { email: true, status: true, passwordHash: true } });
+  if (!user?.email || user.status !== "pending_verification" || !challenge.draft || challenge.draft !== draftFingerprint(user.passwordHash)) return { step: "form", error: "session_expired", values: prev.values };
 
-  const failure = await sendRegistrationCode(challenge.userId, user.email, lang, await getRequestMeta());
+  const failure = await sendRegistrationCode(challenge.userId, challenge.draft, user.email, lang, await getRequestMeta());
   const keep = { values: prev.values, destination: maskDestination("email", user.email) };
   if (failure) return failure.step === "code" ? { ...failure, ...keep } : { ...failure, values: prev.values };
   return { step: "code", notice: "resent", ...keep, resendAt: Date.now() + CHALLENGE_RESEND_COOLDOWN_SECONDS * 1000 };

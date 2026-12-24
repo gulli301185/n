@@ -62,13 +62,15 @@ export async function writeObject(key: string, data: Buffer): Promise<void> {
   await writeFile(/*turbopackIgnore: true*/ file, data);
 }
 
-export async function deleteObject(key: string): Promise<void> {
+/** strict — сообщить вызывающему о сбое хранилища, чтобы он мог повторить удаление. */
+export async function deleteObject(key: string, { strict = false } = {}): Promise<void> {
   if (useBlob) {
     if (!validKey(key)) return;
     try {
       await del(key);
     } catch (error) {
       console.error("[storage] blob delete failed", key, error);
+      if (strict) throw error;
     }
     return;
   }

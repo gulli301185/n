@@ -38,8 +38,10 @@ type IssueOptions = {
   windowMinutes?: number;
 };
 
-/** Новый код. Предыдущие активные коды того же назначения сгорают. */
-export async function issueChallenge(userId: string, purpose: AuthChallengePurpose, meta: RequestMeta, options: IssueOptions = {}): Promise<ChallengeIssue> {
+type ChallengeRefusal = Extract<ChallengeIssue, { ok: false }>;
+
+/** Можно ли сейчас выдать новый код: null — да, иначе причина отказа. */
+export async function challengeRefusal(userId: string, purpose: AuthChallengePurpose, options: IssueOptions = {}): Promise<ChallengeRefusal | null> {
   const windowStart = new Date(Date.now() - (options.windowMinutes ?? CHALLENGE_WINDOW_MINUTES) * 60_000);
   const recent = await prisma.authChallenge.findMany({
     where: { userId, purpose, createdAt: { gte: windowStart } },
@@ -54,6 +56,13 @@ export async function issueChallenge(userId: string, purpose: AuthChallengePurpo
       return { ok: false, reason: "cooldown", retryAfterSeconds: Math.ceil(CHALLENGE_RESEND_COOLDOWN_SECONDS - elapsed) };
     }
   }
+  return null;
+}
+
+/** Новый код. Предыдущие активные коды того же назначения сгорают. */
+export async function issueChallenge(userId: string, purpose: AuthChallengePurpose, meta: RequestMeta, options: IssueOptions = {}): Promise<ChallengeIssue> {
+  const refusal = await challengeRefusal(userId, purpose, options);
+  if (refusal) return refusal;
 
   const code = generateCode(options.digits);
   const challenge = await prisma.$transaction(async (tx) => {

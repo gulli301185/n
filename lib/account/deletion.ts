@@ -4,6 +4,7 @@ import { hashIdentifier } from "@/lib/auth/banned";
 import { hashPassword } from "@/lib/auth/password";
 import { endCallsBetween } from "@/lib/calls/calls";
 import { prisma } from "@/lib/prisma";
+import { purgeSelfies } from "@/lib/profile/verification";
 import { deleteObject } from "@/lib/storage";
 
 /**
@@ -67,7 +68,7 @@ async function eraseAccount(requestId: string, userId: string) {
     const matches = await tx.match.findMany({ where: { OR: [{ userOneId: userId }, { userTwoId: userId }], status: { in: ["active", "pending_wali"] } }, select: { id: true } });
     await tx.match.updateMany({ where: { id: { in: matches.map((m) => m.id) } }, data: { status: "closed", closedAt: now, closeReason: "account_deleted" } });
     await tx.chat.updateMany({ where: { matchId: { in: matches.map((m) => m.id) } }, data: { status: "closed", closedAt: now } });
-    await tx.message.updateMany({ where: { senderUserId: userId, type: "text" }, data: { body: "", deletedAt: now } });
+    await tx.message.updateMany({ where: { senderUserId: userId, type: "text" }, data: { body: "", bodyHash: null, deletedAt: now } });
     // Вали: связи отзываются
     await tx.waliRelationship.updateMany({ where: { OR: [{ wardUserId: userId }, { waliUserId: userId }], status: { not: "revoked" } }, data: { status: "revoked", revokedAt: now, revokeReason: "account_deleted" } });
     await tx.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now, revokeReason: "account_deleted" } });
@@ -86,6 +87,9 @@ async function eraseAccount(requestId: string, userId: string) {
         passwordHash: await hashPassword(randomBytes(32).toString("base64url")),
       },
     });
+    // Селфи для проверки личности: непроверенные снимаются с очереди, сами файлы стирает purgeSelfies
+    const selfies = await tx.userVerification.findMany({ where: { userId }, select: { id: true } });
+    await tx.moderationQueue.deleteMany({ where: { entityType: "verification", entityId: { in: selfies.map((v) => v.id) }, status: { not: "completed" } } });
     await tx.dataDeletionRequest.update({ where: { id: requestId }, data: { status: "completed", completedAt: now } });
   });
   for (const key of files) await deleteObject(key).catch(() => {});
@@ -93,7 +97,7 @@ async function eraseAccount(requestId: string, userId: string) {
 
 let running = false;
 
-/** Удалить аккаунты, у которых прошли 30 дней (фоном, раз в час — instrumentation.ts). */
+/** Удалить аккаунты, у которых прошли 30 дней, и устаревшие селфи (фоном, раз в час — instrumentation.ts). */
 export async function processDueDeletions() {
   if (running) return;
   running = true;
@@ -109,6 +113,7 @@ export async function processDueDeletions() {
         await prisma.dataDeletionRequest.update({ where: { id: r.id }, data: { status: "pending" } });
       }
     }
+    await purgeSelfies();
   } finally {
     running = false;
   }

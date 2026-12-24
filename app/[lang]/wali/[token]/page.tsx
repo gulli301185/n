@@ -53,7 +53,7 @@ async function Body({ lang, token, dict }: { lang: Locale; token: string; dict: 
       <>
         <h1 className="mt-5 font-display text-2xl leading-tight font-bold text-navy sm:text-3xl">{t.loginTitle.replace("{name}", inv.name)}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">{t.loginText.replace("{ward}", inv.wardName)}</p>
-        {current ? <p className="mt-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{t.otherAccount}</p> : <WaliAcceptForm action={action} name="" askName={false} submitLabel={t.loginSubmit} t={t} />}
+        {current && !loggedInWali ? <p className="mt-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{t.otherAccount}</p> : <WaliAcceptForm action={action} name="" askName={false} submitLabel={t.loginSubmit} t={t} />}
       </>
     );
   }

@@ -73,3 +73,24 @@ export async function submitSelfie(userId: string, file: Buffer): Promise<{ ok: 
   }
   return { ok: true };
 }
+
+/**
+ * Стереть файлы, срок хранения которых вышел (30 дней после решения модератора), и файлы удалённых
+ * аккаунтов. Ключ очищается только после удаления файла: при сбое хранилища повторим в следующий раз.
+ */
+export async function purgeSelfies() {
+  const rows = await prisma.userVerification.findMany({
+    where: { storageKey: { not: null }, OR: [{ expiresAt: { lte: new Date() } }, { user: { status: "deleted" } }] },
+    orderBy: { createdAt: "asc" },
+    take: 500,
+    select: { id: true, storageKey: true },
+  });
+  for (const v of rows) {
+    try {
+      await deleteObject(v.storageKey!, { strict: true });
+      await prisma.userVerification.update({ where: { id: v.id }, data: { storageKey: null } });
+    } catch (e) {
+      console.error("[verification] file not deleted:", v.id, e instanceof Error ? e.message : e);
+    }
+  }
+}
