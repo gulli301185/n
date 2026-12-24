@@ -70,12 +70,14 @@ const ITEMS = [
   { segment: "wali", path: "/wali", key: "wali", Icon: ShieldIcon },
   { segment: "wallet", path: "/wallet", key: "wallet", Icon: WalletIcon },
   { segment: "settings", path: "/settings", key: "settings", Icon: GearIcon },
+  { segment: "site", path: "", key: "site", Icon: HouseIcon },
 ] as const;
 
 /** Разделы кабинета (ТЗ 3.7). Новые разделы появляются здесь по мере готовности. */
 const WALI_ITEMS = [
   { segment: "guardian", path: "/guardian", key: "guardian", Icon: ShieldIcon },
   { segment: "settings", path: "/settings", key: "settings", Icon: GearIcon },
+  { segment: "site", path: "", key: "site", Icon: HouseIcon },
 ] as const;
 
 function ShieldIcon({
@@ -100,6 +102,33 @@ function ShieldIcon({
     </svg>
   );
 }
+
+/** «На главную» — выход из кабинета на главную страницу сайта */
+function HouseIcon({
+  className = "",
+  strokeWidth = 2,
+}: {
+  className?: string;
+  strokeWidth?: number;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M4 11 12 4l8 7v9h-5v-6H9v6H4Z" />
+    </svg>
+  );
+}
+
+const hrefOf = (lang: string, key: string, path: string) =>
+  key === "site" ? `/${lang}` : `/${lang}/cabinet${path}`;
 
 /** На телефоне в нижней панели — только главные разделы, остальные спрятаны под «Ещё» */
 const MAIN_KEYS = new Set(["home", "candidates", "likes", "chats"]);
@@ -219,7 +248,7 @@ function BottomTabs({
             return (
               <Link
                 key={key}
-                href={`/${lang}/cabinet${path}`}
+                href={hrefOf(lang, key, path)}
                 onClick={() => setOpen(false)}
                 aria-current={active ? "page" : undefined}
                 className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-[0.95rem] font-semibold transition-colors ${active ? "bg-rose-btn text-white" : "text-navy hover:bg-blush"}`}
@@ -245,7 +274,7 @@ function BottomTabs({
             return (
               <Link
                 key={key}
-                href={`/${lang}/cabinet${path}`}
+                href={hrefOf(lang, key, path)}
                 onClick={() => setOpen(false)}
                 aria-current={active ? "page" : undefined}
                 className="flex min-w-0 flex-1 flex-col items-center gap-1 pt-2 pb-2.5 active:scale-95"
@@ -290,6 +319,7 @@ export function CabinetNav({
   t: {
     label: string;
     home: string;
+    site: string;
     candidates: string;
     likes: string;
     chats: string;
@@ -337,7 +367,7 @@ export function CabinetNav({
           return (
             <Link
               key={key}
-              href={`/${lang}/cabinet${path}`}
+              href={hrefOf(lang, key, path)}
               aria-current={active ? "page" : undefined}
               className={`flex min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[0.8rem] font-semibold transition-colors sm:gap-2.5 sm:px-4 sm:text-sm lg:justify-start lg:rounded-2xl lg:py-2.5 ${
                 active

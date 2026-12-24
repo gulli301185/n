@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminLangSwitch } from "@/components/admin/lang-switch";
-import { LogoMark } from "@/components/landing/header";
+import { LogoMark } from "@/components/landing/logo-mark";
 import { ShieldCheckIcon } from "@/components/landing/icons";
 import { hasLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";

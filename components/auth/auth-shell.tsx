@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AdminLangSwitch } from "@/components/admin/lang-switch";
-import { LogoMark } from "@/components/landing/header";
+import { LogoMark } from "@/components/landing/logo-mark";
 import type { Locale } from "@/lib/i18n/config";
 
 /** Оболочка страниц входа, регистрации и восстановления пароля. path — без префикса языка. */

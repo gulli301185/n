@@ -9,6 +9,7 @@ import { HOUSES_CLOSE_UP, HousesIllustration } from "./houses-illustration";
 import { ArrowRightIcon, HeartIcon, PlayIcon } from "./icons";
 import { animationDelay, parallax } from "./motion";
 import { FloatingHearts } from "./ornaments";
+import { SignedInSwitch } from "./signed-in-switch";
 
 /** Главная кнопка-призыв (малиновая, со стрелкой и бликом). */
 export function CtaButton({ href, children, className = "" }: { href: string; children: ReactNode; className?: string }) {
@@ -88,7 +89,10 @@ export function Hero({ lang, dict }: { lang: Locale; dict: Dictionary["hero"] })
             </p>
 
             <div className="mt-6 flex animate-fade-up flex-wrap items-center gap-x-5 gap-y-6 sm:mt-8 sm:gap-6" style={animationDelay(500)}>
-              <CtaButton href={`/${lang}/register`}>{dict.primaryCta}</CtaButton>
+              <SignedInSwitch
+                user={<CtaButton href={`/${lang}/cabinet`}>{dict.cabinetCta}</CtaButton>}
+                guest={<CtaButton href={`/${lang}/register`}>{dict.primaryCta}</CtaButton>}
+              />
               <a href="#how" className="group inline-flex items-center gap-2.5 text-sm font-bold text-navy sm:gap-3 sm:text-base">
                 <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-surface text-rose shadow-lg shadow-rose/15 transition-transform duration-300 group-hover:scale-110 sm:h-12 sm:w-12">
                   <span className="absolute inset-0 animate-pulse-ring rounded-full bg-rose/20" />

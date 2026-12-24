@@ -1,9 +1,10 @@
 import Link from "next/link";
-import type { ComponentType, CSSProperties, SVGProps } from "react";
+import type { ComponentType, CSSProperties, ReactNode, SVGProps } from "react";
 import { htmlLang, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { CounterEntry, FaqEntry, StoryEntry } from "@/lib/landing/data";
 import { Logo } from "./header";
+import { SignedInSwitch } from "./signed-in-switch";
 import {
   ArrowRightIcon,
   BanIcon,
@@ -303,6 +304,19 @@ export function Faq({ dict, items }: { dict: Dictionary["faq"]; items: FaqEntry[
 // ---------------------------------------------------------------------------
 // Финальный призыв
 // ---------------------------------------------------------------------------
+function FinalButton({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="group relative mt-6 inline-flex items-center gap-3 rounded-full bg-surface px-7 py-3.5 text-base font-bold sm:mt-8 sm:px-9 sm:py-4 sm:text-lg text-rose-btn-hover shadow-lg shadow-rose-btn/25 transition-transform duration-300 hover:-translate-y-1"
+    >
+      <span className="absolute inset-0 -z-10 animate-pulse-ring rounded-full bg-surface/60" />
+      {children}
+      <ArrowRightIcon className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1.5" strokeWidth={2.4} />
+    </Link>
+  );
+}
+
 export function FinalCta({ lang, dict }: { lang: Locale; dict: Dictionary["finalCta"] }) {
   return (
     <section className="px-3 py-6 sm:px-5 sm:py-10">
@@ -316,15 +330,16 @@ export function FinalCta({ lang, dict }: { lang: Locale; dict: Dictionary["final
         <h2 className="mx-auto max-w-3xl text-[1.9rem] leading-[1.12] font-extrabold tracking-tight text-balance sm:text-5xl">
           {dict.title}
         </h2>
-        <p className="mt-3 text-base font-medium text-white/90 sm:mt-5 sm:text-xl">{dict.text}</p>
-        <Link
-          href={`/${lang}/register`}
-          className="group relative mt-6 inline-flex items-center gap-3 rounded-full bg-surface px-7 py-3.5 text-base font-bold sm:mt-8 sm:px-9 sm:py-4 sm:text-lg text-rose-btn-hover shadow-lg shadow-rose-btn/25 transition-transform duration-300 hover:-translate-y-1"
-        >
-          <span className="absolute inset-0 -z-10 animate-pulse-ring rounded-full bg-surface/60" />
-          {dict.button}
-          <ArrowRightIcon className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1.5" strokeWidth={2.4} />
-        </Link>
+        {/* Вошедшему предлагаем не анкету, а его кабинет */}
+        <SignedInSwitch
+          user={<FinalButton href={`/${lang}/cabinet`}>{dict.cabinetButton}</FinalButton>}
+          guest={
+            <>
+              <p className="mt-3 text-base font-medium text-white/90 sm:mt-5 sm:text-xl">{dict.text}</p>
+              <FinalButton href={`/${lang}/register`}>{dict.button}</FinalButton>
+            </>
+          }
+        />
       </div>
     </section>
   );

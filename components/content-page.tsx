@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminLangSwitch } from "@/components/admin/lang-switch";
-import { LogoMark } from "@/components/landing/header";
+import { LogoMark } from "@/components/landing/logo-mark";
 import { getPublishedPage } from "@/lib/content-pages";
 import { hasLocale, htmlLang, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
