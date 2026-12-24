@@ -1,0 +1,6 @@
+# Только для запуска без Dokploy (make up): сайт на http://localhost:${APP_PORT:-3000}.
+# Dokploy этот файл не использует.
+services:
+  nasip-app:
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"

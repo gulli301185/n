@@ -44,7 +44,8 @@ async function resolveAuth(request: NextRequest): Promise<AuthState> {
   if (!refreshToken) return { claims: null };
 
   try {
-    const response = await fetch(new URL("/api/auth/refresh", request.nextUrl.origin), {
+    // INTERNAL_APP_URL (Docker): за прокси с HTTPS origin — это https://0.0.0.0:3000, а сервер слушает http
+    const response = await fetch(new URL("/api/auth/refresh", process.env.INTERNAL_APP_URL || request.nextUrl.origin), {
       method: "POST",
       headers: { cookie: `${REFRESH_COOKIE}=${refreshToken}` },
       cache: "no-store",

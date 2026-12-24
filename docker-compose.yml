@@ -1,0 +1,102 @@
+# Nasip — рабочее развёртывание (Dokploy или обычный Docker Compose).
+# Порты наружу не открыты: домен и HTTPS даёт Traefik из Dokploy.
+# Для запуска без Dokploy: make up (добавляет docker-compose.local.yml).
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-database-url: &database-url ${DOCKER_DATABASE_URL:-postgresql://${POSTGRES_USER:-nasip}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@nasip-db:5432/${POSTGRES_DB:-nasip}?schema=public}
+
+services:
+  nasip-app:
+    build:
+      context: .
+      target: runner
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?Set NEXT_PUBLIC_APP_URL}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    depends_on:
+      nasip-db:
+        condition: service_healthy
+      nasip-migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: *database-url
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Nasip}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      LIVEKIT_URL: ${LIVEKIT_URL:-}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      BLOB_READ_WRITE_TOKEN: ${BLOB_READ_WRITE_TOKEN:-}
+      CRON_SECRET: ${CRON_SECRET:-}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-}
+    volumes:
+      # Фото анкет и селфи для проверки личности
+      - nasip-storage:/data/storage
+    networks: [nasip]
+    expose:
+      - "3000"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
+  # Одноразовый: миграции и начальные данные, затем завершается с кодом 0
+  nasip-migrate:
+    build:
+      context: .
+      target: migrator
+    restart: "no"
+    depends_on:
+      nasip-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: *database-url
+      FORCE_SEED: ${FORCE_SEED:-}
+    networks: [nasip]
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
+  nasip-db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    stop_grace_period: 60s
+    shm_size: 128mb
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nasip}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-nasip}
+    volumes:
+      - nasip-db-data:/var/lib/postgresql/data
+    networks: [nasip]
+    healthcheck:
+      # -h 127.0.0.1: временный сервер первичной инициализации слушает только сокет
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging: *logging
+
+networks:
+  nasip:
+
+volumes:
+  nasip-db-data:
+  nasip-storage:

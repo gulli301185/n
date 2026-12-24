@@ -1,6 +1,6 @@
 /**
  * Быстрое создание админа без интерактивного ввода
- * Usage: npx tsx scripts/quick-admin.ts
+ * Usage: ADMIN_EMAIL=... ADMIN_PASSWORD=... npx tsx scripts/quick-admin.ts
  */
 import "dotenv/config";
 import { hash } from "@node-rs/argon2";
@@ -13,14 +13,14 @@ const prisma = new PrismaClient({
 
 async function main() {
   // Параметры админа
-  const email = "admin@nasip.kg";
-  const password = "Admin123";  // Измените после первого входа!
+  const email = (process.env.ADMIN_EMAIL || "admin@nasip.kg").trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD ?? "";
+  if (password.length < 12) throw new Error("Задайте ADMIN_PASSWORD (не короче 12 символов) в окружении");
   const displayName = "Администратор";
   const genderId = 2; // 1 = мужской, 2 = женский
 
   console.log("Создание администратора...");
   console.log(`E-mail: ${email}`);
-  console.log(`Пароль: ${password}`);
   console.log("⚠️  ОБЯЗАТЕЛЬНО смените пароль после первого входа!");
 
   const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
@@ -76,7 +76,6 @@ async function main() {
   console.log(`\n✅ Администратор ${email} ${existing ? "обновлён" : "создан"} (id: ${user.id})`);
   console.log("\n📝 Данные для входа:");
   console.log(`   E-mail: ${email}`);
-  console.log(`   Пароль: ${password}`);
   console.log(`   URL: http://localhost:3000/ru/admin`);
   console.log("\n⚠️  ВАЖНО: Смените пароль после первого входа!");
 }

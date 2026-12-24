@@ -69,7 +69,7 @@ export function PasswordInput({
   invalid?: boolean;
   describedBy?: string;
   minLength?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }) {
   const [visible, setVisible] = useState(false);
   return (

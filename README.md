@@ -1,38 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Nasip
 
-## Getting Started
+Исламская платформа знакомств для создания семьи: анкеты, симпатии, переписка, видеозвонки, участие вали, кошелёк и панель модерации. Языки — русский и кыргызский.
 
-First, run the development server:
+Next.js 16 · TypeScript · Prisma 7 · PostgreSQL · LiveKit · PWA
+
+## Разработка
+
+Нужны Node.js 24 (или 22.12+) и PostgreSQL 15+.
+
+```bash
+cp .env.example .env
+```
+
+Заполните в `.env` значения `DATABASE_URL` и `AUTH_SECRET`, затем:
+
+```bash
+npm ci
+```
+
+```bash
+npm run db:deploy && npm run db:seed
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Проверки: `npm run lint`, `npm run typecheck`, `npm run build`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Production
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Развёртывание — Docker Compose в Dokploy:
 
-## Learn More
+1. **Create Service → Compose**, подключите репозиторий, путь `./docker-compose.yml`.
+2. Environment: `NEXT_PUBLIC_APP_URL`, `AUTH_SECRET`, `POSTGRES_PASSWORD` и `SMTP_*`.
+3. Domains: сервис `nasip-app`, порт `3000`, HTTPS.
+4. **Deploy**.
+5. Проверьте `https://домен/api/health?ready=1` и создайте администратора.
 
-To learn more about Next.js, take a look at the following resources:
+Подробно: [docs/DOKPLOY_DEPLOYMENT.md](docs/DOKPLOY_DEPLOYMENT.md).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Без Dokploy, на своём компьютере: заполните раздел Docker в `.env` и выполните `make up`. Все команды — `make help`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Документация
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-# n
-# n
+- [Развёртывание в Dokploy](docs/DOKPLOY_DEPLOYMENT.md) · [Подготовка сервера и LiveKit](docs/SERVER_SETUP.md) · [Переменные](docs/ENVIRONMENT_VARIABLES.md)
+- [Резервные копии](docs/DATABASE_BACKUP.md) · [Откат](docs/ROLLBACK.md) · [Неполадки](docs/TROUBLESHOOTING.md)
+- [Чек-лист запуска](docs/PRODUCTION_CHECKLIST.md) · [План](docs/PRODUCTION_ROADMAP.md) · [Аудит](docs/DEPLOYMENT_AUDIT.md)

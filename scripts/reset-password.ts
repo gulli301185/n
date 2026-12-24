@@ -1,6 +1,6 @@
 /**
  * Сброс пароля пользователя (admin, moderator и т.д.)
- * Usage: npx tsx scripts/reset-password.ts <email> [new-password]
+ * Usage: npx tsx scripts/reset-password.ts <email> <new-password>
  */
 import "dotenv/config";
 import { hash } from "@node-rs/argon2";
@@ -13,20 +13,18 @@ const prisma = new PrismaClient({
 
 async function main() {
   const email = process.argv[2];
-  const newPassword = process.argv[3] || "NewPassword123";
+  const newPassword = process.env.NEW_PASSWORD || process.argv[3] || "";
 
-  if (!email) {
-    console.log("❌ Укажите e-mail пользователя");
+  if (!email || newPassword.length < 8) {
+    console.log("❌ Укажите e-mail пользователя и новый пароль (не короче 8 символов)");
     console.log("\nИспользование:");
-    console.log("   npx tsx scripts/reset-password.ts <email> [new-password]");
+    console.log("   npx tsx scripts/reset-password.ts <email> <new-password>");
     console.log("\nПример:");
-    console.log("   npx tsx scripts/reset-password.ts moderator@nasip.kg");
-    console.log("   npx tsx scripts/reset-password.ts admin@nasip.kg MyNewPass123");
+    console.log("   npx tsx scripts/reset-password.ts admin@nasip.kg <new-password>");
     process.exit(1);
   }
 
   console.log(`🔄 Сброс пароля для: ${email}`);
-  console.log(`🔑 Новый пароль: ${newPassword}`);
   console.log("");
 
   const user = await prisma.user.findUnique({
@@ -91,7 +89,6 @@ async function main() {
   console.log("");
   console.log("📝 Новые данные для входа:");
   console.log(`   E-mail: ${email}`);
-  console.log(`   Пароль: ${newPassword}`);
   console.log(`   URL: http://localhost:3000/ru/admin`);
   console.log("");
   console.log("⚠️  ВАЖНО: Смените пароль после входа!");

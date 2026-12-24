@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { relativeRedirectInit } from "@/lib/auth/redirect";
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/tokens";
 
 /**
@@ -7,8 +8,7 @@ import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/tokens";
  */
 export function GET(request: NextRequest) {
   const next = request.nextUrl.searchParams.get("next") ?? "/";
-  const safe = next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
-  const response = NextResponse.redirect(new URL(safe, request.nextUrl.origin));
+  const response = new NextResponse(null, relativeRedirectInit(next));
   response.cookies.delete(ACCESS_COOKIE);
   response.cookies.delete(REFRESH_COOKIE);
   return response;
