@@ -8,7 +8,8 @@ import { jwtVerify, SignJWT } from "jose";
 export type AuthRole = "admin" | "moderator" | "user";
 
 export type AccessClaims = { userId: string; sessionId: string; role: AuthRole };
-export type ChallengeClaims = { challengeId: string; userId: string };
+/** draft — отпечаток черновика регистрации: код подтверждает только те данные, для которых выдан */
+export type ChallengeClaims = { challengeId: string; userId: string; draft?: string };
 
 export const ACCESS_COOKIE = "nasip_at";
 export const REFRESH_COOKIE = "nasip_rt";
@@ -79,14 +80,14 @@ export async function verifyAccessToken(token: string | undefined): Promise<Acce
 }
 
 /** Промежуточный шаг входа админа: пароль верный, ждём код из Telegram. */
-export function signChallengeToken({ challengeId, userId }: ChallengeClaims, ttlSeconds: number) {
-  return sign({ cid: challengeId }, "admin-2fa", userId, ttlSeconds);
+export function signChallengeToken({ challengeId, userId, draft }: ChallengeClaims, ttlSeconds: number) {
+  return sign({ cid: challengeId, ...(draft ? { drf: draft } : {}) }, "admin-2fa", userId, ttlSeconds);
 }
 
 export async function verifyChallengeToken(token: string | undefined): Promise<ChallengeClaims | null> {
   const payload = await verify(token, "admin-2fa");
   if (!payload?.sub || typeof payload.cid !== "string") return null;
-  return { challengeId: payload.cid, userId: payload.sub };
+  return { challengeId: payload.cid, userId: payload.sub, ...(typeof payload.drf === "string" ? { draft: payload.drf } : {}) };
 }
 
 export type GoogleStateClaims = { state: string; verifier: string; lang: string };
